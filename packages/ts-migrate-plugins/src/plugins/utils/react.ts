@@ -91,7 +91,7 @@ export function getNumComponentsInSourceFile(sourceFile: ts.SourceFile): number 
     .filter(isReactSfcFunctionDeclaration);
 
   const reactSfcArrowFunctions = sourceFile.statements
-    .filter(ts.isVariableStatement)
+    .filter((stmt): stmt is ts.VariableStatement => ts.isVariableStatement(stmt) && !!(stmt as any).declarationList)
     .filter(isReactSfcArrowFunction);
 
   return (

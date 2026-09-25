@@ -559,4 +559,20 @@ export default alt.createStore(Store, 'Store');
 
     expect(secondResult).toBe(firstResult);
   });
+
+  it('reproduces issue 155: TypeError on undefined declarationList', async () => {
+    const text = `// @ts-expect-error ts-migrate(2580) FIXME: Cannot find name 'module'. Do you need to install ... Remove this comment to see the full error message
+module.exports = {
+    // @ts-expect-error ts-migrate(2580) FIXME: Cannot find name 'require'. Do you need to install... Remove this comment to see the full error message
+    foo: require('./foo'),
+    // @ts-expect-error ts-migrate(2580) FIXME: Cannot find name 'require'. Do you need to install... Remove this comment to see the full error message
+    bar: require('./bar'),
+    // @ts-expect-error ts-migrate(2580) FIXME: Cannot find name 'require'. Do you need to install... Remove this comment to see the full error message
+    baz: require('./baz'),
+};`;
+
+    await hoistClassStaticsPlugin.run(
+      mockPluginParams({ text, fileName: 'index.ts' }),
+    );
+  });
 });
