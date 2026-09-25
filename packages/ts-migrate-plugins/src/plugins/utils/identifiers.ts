@@ -53,7 +53,9 @@ export function findKnownImports(sourceFile: ts.SourceFile): KnownDefinitionMap 
 }
 
 export function findKnownVariables(sourceFile: ts.SourceFile): KnownDefinitionMap {
-  const variableStatements = sourceFile.statements.filter(ts.isVariableStatement);
+  const variableStatements = sourceFile.statements.filter(
+    (stmt): stmt is ts.VariableStatement => ts.isVariableStatement(stmt) && !!(stmt as any).declarationList,
+  );
   const knownVariables: KnownDefinitionMap = {};
 
   variableStatements.forEach((statement: ts.VariableStatement) => {

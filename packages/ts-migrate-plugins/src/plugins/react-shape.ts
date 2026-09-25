@@ -87,7 +87,7 @@ const reactShapePlugin: Plugin<Options> = {
 
     for (const node of sourceFile.statements) {
       // const shapeName = PropTypes.shape({...})
-      if (ts.isVariableStatement(node)) {
+      if (ts.isVariableStatement(node) && !!(node as any).declarationList) {
         const variableDeclaration = node.declarationList.declarations[0];
         if (variableDeclaration && variableDeclaration.initializer && !variableDeclaration.type) {
           const exportModifier =

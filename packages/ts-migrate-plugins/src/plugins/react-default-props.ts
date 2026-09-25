@@ -49,7 +49,9 @@ const reactDefaultPropsPlugin: Plugin<Options> = {
     }
 
     const functionDeclarations = sourceFile.statements.filter(ts.isFunctionDeclaration);
-    const variableStatements = sourceFile.statements.filter(ts.isVariableStatement);
+    const variableStatements = sourceFile.statements.filter(
+      (stmt): stmt is ts.VariableStatement => ts.isVariableStatement(stmt) && !!(stmt as any).declarationList,
+    );
     // will use Props type from here
     const typeAliasDeclarations = sourceFile.statements.filter(ts.isTypeAliasDeclaration);
 

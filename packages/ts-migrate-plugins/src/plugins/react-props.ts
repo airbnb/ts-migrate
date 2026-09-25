@@ -157,7 +157,7 @@ function isReactNode(node: ts.Node): node is ReactNode {
   return (
     (ts.isClassDeclaration(node) && isReactClassComponent(node)) ||
     (ts.isFunctionDeclaration(node) && isReactSfcFunctionDeclaration(node)) ||
-    (ts.isVariableStatement(node) && isReactSfcArrowFunction(node))
+    (ts.isVariableStatement(node) && !!(node as any).declarationList && isReactSfcArrowFunction(node))
   );
 }
 
@@ -348,7 +348,7 @@ function getComponentName(node: ReactNode) {
     return node.name && node.name.text;
   }
 
-  if (ts.isVariableStatement(node)) {
+  if (ts.isVariableStatement(node) && !!(node as any).declarationList) {
     const declaration = node.declarationList.declarations[0];
     return declaration && declaration.name && ts.isIdentifier(declaration.name)
       ? declaration.name.text
@@ -363,7 +363,7 @@ function getPropsParam(node: ReactSfcNode) {
     return node.parameters[0];
   }
 
-  if (ts.isVariableStatement(node)) {
+  if (ts.isVariableStatement(node) && !!(node as any).declarationList) {
     const forwardRefComponent = getReactForwardRefFuncExpression(node);
     const forwardRefArgument =
       forwardRefComponent && forwardRefComponent.arguments && forwardRefComponent.arguments[0];
@@ -383,7 +383,7 @@ function getPropsParam(node: ReactSfcNode) {
 
 function getReactForwardRefFuncExpression(node: ReactNode) {
   return (
-    !!ts.isVariableStatement(node) &&
+    !!ts.isVariableStatement(node) && !!(node as any).declarationList &&
     !!node.declarationList?.declarations[0]?.initializer &&
     ts.isCallExpression(node.declarationList?.declarations[0]?.initializer) &&
     isReactForwardRefName(node.declarationList?.declarations[0]?.initializer) &&
@@ -397,7 +397,7 @@ function getParentVariableStatement(
 ): ts.VariableStatement | undefined {
   let cur: ts.Node = objectLiteral;
   while (cur !== sourceFile) {
-    if (ts.isVariableStatement(cur)) {
+    if (ts.isVariableStatement(cur) && !!(cur as any).declarationList) {
       return cur;
     }
     cur = cur.parent;
@@ -590,7 +590,7 @@ function unpackInitializer(
   if (ts.isIdentifier(initializer)) {
     for (const statement of sourceFile.statements) {
       if (
-        ts.isVariableStatement(statement) &&
+        ts.isVariableStatement(statement) && !!(statement as any).declarationList &&
         statement.declarationList.declarations.length === 1
       ) {
         const declaration = statement.declarationList.declarations[0];
