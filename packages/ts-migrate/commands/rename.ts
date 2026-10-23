@@ -49,6 +49,27 @@ export default function rename({
     })
     .filter((result): result is { oldFile: string; newFile: string } => !!result.newFile);
 
+  const targetPaths = new Set<string>();
+  let conflictingTarget: string | undefined;
+  const hasCollision = toRename.some(({ newFile }) => {
+    const resolvedPath = path.resolve(newFile);
+    const targetKey = process.platform === 'win32' ? resolvedPath.toLowerCase() : resolvedPath;
+    const isDuplicateTarget = targetPaths.has(targetKey);
+    targetPaths.add(targetKey);
+    if (isDuplicateTarget || pathExists(newFile)) {
+      conflictingTarget = newFile;
+      return true;
+    }
+    return false;
+  });
+
+  if (hasCollision) {
+    log.error(
+      `Cannot rename files because the target already exists or multiple sources map to it: ${conflictingTarget}`,
+    );
+    return null;
+  }
+
   log.info(`Renaming ${toRename.length} JS/JSX files in ${rootDir}...`);
 
   toRename.forEach(({ oldFile, newFile }) => {
@@ -116,6 +137,18 @@ function findJSFiles(rootDir: string, configFile: string, sources?: string | str
 /**
  * Heuristic to determine whether a .js file contains JSX.
  */
+function pathExists(filePath: string): boolean {
+  try {
+    fs.lstatSync(filePath);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false;
+    }
+    throw err;
+  }
+}
+
 function jsFileContainsJsx(jsFileName: string): boolean {
   const contents = fs.readFileSync(jsFileName, 'utf8');
   return /(from ['"]react['"]|@jsx)/.test(contents) && /<[A-Za-z>]/.test(contents);
