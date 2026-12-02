@@ -540,4 +540,18 @@ function() {
 }
 `);
   });
+
+  it('preserves dollar signs in parameter defaults', () => {
+    const text = `\
+/** @param a {string} */
+function A(a = '$1 $& $$') {}
+`;
+
+    const result = jsDocPlugin.run(mockPluginParams({ text, fileName: 'file.tsx' }));
+
+    expect(result).toBe(`\
+/** @param a {string} */
+function A(a: string = '$1 $& $$') {}
+`);
+  });
 });
