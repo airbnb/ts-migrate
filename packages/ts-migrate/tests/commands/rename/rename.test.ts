@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import rename from '../../../commands/rename';
 import { createDir, copyDir, deleteDir, getDirData } from '../../test-utils';
@@ -16,6 +17,32 @@ describe('rename command', () => {
 
   afterEach(() => {
     deleteDir(rootDir);
+  });
+
+  it('leaves all files untouched when a destination already exists', () => {
+    fs.writeFileSync(path.join(rootDir, 'tsconfig.json'), '{"files":["first.js","second.js"]}');
+    fs.writeFileSync(path.join(rootDir, 'first.js'), 'first');
+    fs.writeFileSync(path.join(rootDir, 'second.js'), 'second');
+    fs.writeFileSync(path.join(rootDir, 'second.ts'), 'existing');
+
+    expect(rename({ rootDir })).toBeNull();
+    expect(fs.readFileSync(path.join(rootDir, 'first.js'), 'utf8')).toBe('first');
+    expect(fs.readFileSync(path.join(rootDir, 'second.js'), 'utf8')).toBe('second');
+    expect(fs.readFileSync(path.join(rootDir, 'second.ts'), 'utf8')).toBe('existing');
+  });
+
+  it('rejects two inputs that would both be renamed to the same TSX file', () => {
+    fs.writeFileSync(path.join(rootDir, 'tsconfig.json'), '{"files":["view.js","view.jsx"]}');
+    fs.writeFileSync(
+      path.join(rootDir, 'view.js'),
+      "import React from 'react'; const view = <div />;",
+    );
+    fs.writeFileSync(path.join(rootDir, 'view.jsx'), 'other');
+
+    expect(rename({ rootDir })).toBeNull();
+    expect(fs.existsSync(path.join(rootDir, 'view.js'))).toBe(true);
+    expect(fs.existsSync(path.join(rootDir, 'view.jsx'))).toBe(true);
+    expect(fs.existsSync(path.join(rootDir, 'view.tsx'))).toBe(false);
   });
 
   it('Renames JS/JSX files to TS/TSX', () => {
