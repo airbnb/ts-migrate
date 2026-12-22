@@ -49,6 +49,21 @@ export default function rename({
     })
     .filter((result): result is { oldFile: string; newFile: string } => !!result.newFile);
 
+  // Check the entire batch before moving any files.
+  const destinations = new Set<string>();
+  const conflict = toRename.find(({ newFile }) => {
+    if (destinations.has(newFile) || fs.existsSync(newFile)) {
+      return true;
+    }
+    destinations.add(newFile);
+    return false;
+  });
+
+  if (conflict) {
+    log.error('Cannot rename files without overwriting', conflict.newFile);
+    return null;
+  }
+
   log.info(`Renaming ${toRename.length} JS/JSX files in ${rootDir}...`);
 
   toRename.forEach(({ oldFile, newFile }) => {
