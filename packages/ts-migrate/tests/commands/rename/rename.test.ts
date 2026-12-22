@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import rename from '../../../commands/rename';
 import { createDir, copyDir, deleteDir, getDirData } from '../../test-utils';
@@ -54,5 +55,22 @@ describe('rename command', () => {
       { oldFile: 'dir-a/file-6.js', newFile: 'dir-a/file-6.tsx' },
       { oldFile: 'file-1.js', newFile: 'file-1.ts' },
     ]);
+  });
+
+  it('uses the actual TSX destination for project references to JS files containing JSX', () => {
+    copyDir(path.resolve(__dirname, 'input'), rootDir);
+    const projectFile = path.join(rootDir, 'project.json');
+    fs.writeFileSync(
+      projectFile,
+      JSON.stringify({ allowedImports: ['dir-a/file-4.js'], layout: './dir-a/file-4.js' }),
+    );
+
+    rename({ rootDir });
+
+    expect(fs.existsSync(path.join(rootDir, 'dir-a/file-4.tsx'))).toBe(true);
+    expect(JSON.parse(fs.readFileSync(projectFile, 'utf8'))).toEqual({
+      allowedImports: ['dir-a/file-4.tsx'],
+      layout: './dir-a/file-4.tsx',
+    });
   });
 });

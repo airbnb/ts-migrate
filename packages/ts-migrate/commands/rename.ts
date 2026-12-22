@@ -55,7 +55,7 @@ export default function rename({
     fs.renameSync(oldFile, newFile);
   });
 
-  updateProjectJson(rootDir);
+  updateProjectJson(rootDir, toRename);
 
   log.info('Done.');
   return toRename;
@@ -121,7 +121,10 @@ function jsFileContainsJsx(jsFileName: string): boolean {
   return /(from ['"]react['"]|@jsx)/.test(contents) && /<[A-Za-z>]/.test(contents);
 }
 
-function updateProjectJson(rootDir: string) {
+function updateProjectJson(
+  rootDir: string,
+  renamedFiles: Array<{ oldFile: string; newFile: string }>,
+) {
   const projectJsonFile = path.resolve(rootDir, 'project.json');
   if (!fs.existsSync(projectJsonFile)) {
     return;
@@ -130,15 +133,26 @@ function updateProjectJson(rootDir: string) {
   const projectJsonText = fs.readFileSync(projectJsonFile, 'utf-8');
   const projectJson = json5.parse(projectJsonText);
 
+  const extensions = new Map(
+    renamedFiles.map(({ oldFile, newFile }) => [path.resolve(oldFile), path.extname(newFile)]),
+  );
+
+  function updateReference(reference: string) {
+    if (typeof reference !== 'string') {
+      return reference;
+    }
+
+    // Globs and references outside the rename batch still use the original extension mapping.
+    const extension = extensions.get(path.resolve(rootDir, reference));
+    return reference.replace(/\.js(x?)$/, extension || '.ts$1');
+  }
+
   if (projectJson && projectJson.allowedImports) {
-    projectJson.allowedImports = projectJson.allowedImports.map((allowedImport: string) =>
-      /.jsx?$/.test(allowedImport) ? allowedImport.replace(/\.js(x?)$/, '.ts$1') : allowedImport,
-    );
+    projectJson.allowedImports = projectJson.allowedImports.map(updateReference);
   }
 
   if (projectJson && projectJson.layout) {
-    const { layout } = projectJson;
-    projectJson.layout = /.jsx?$/.test(layout) ? layout.replace(/\.js(x?)$/, '.ts$1') : layout;
+    projectJson.layout = updateReference(projectJson.layout);
   }
 
   const writer = json5Writer.load(projectJsonText);
