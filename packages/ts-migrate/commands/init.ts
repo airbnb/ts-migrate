@@ -29,7 +29,12 @@ export default function init({ rootDir, isExtendedConfig = false }: InitParams) 
   if (isExtendedConfig) {
     fs.writeFileSync(configFile, defaultConfig);
   } else {
-    execSync('npx tsc --init', { cwd: rootDir });
+    execSync('npx tsc --init', { cwd: rootDir, stdio: 'inherit' });
+    if (!fs.existsSync(configFile)) {
+      throw new Error(
+        `npx tsc --init did not create ${configFile}. Make sure TypeScript is installed in your project.`,
+      );
+    }
   }
 
   log.info(`Config file created at ${configFile}`);
