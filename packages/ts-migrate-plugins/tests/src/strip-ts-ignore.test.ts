@@ -172,4 +172,22 @@ describe('strip-ts-ignore plugin', () => {
     export default App;
     `);
   });
+
+  it('preserves explicit reasons when stripping directives (issue #96)', async () => {
+    const text = `// @ts-ignore: Compatibility with older clients
+const value: number = 'text';
+// @ts-expect-error: Upstream types are incomplete
+const other: number = 'text';
+/* @ts-ignore: Legacy API */
+const third = 1;
+`;
+    const result = await stripTSIgnorePlugin.run(mockPluginParams({ text }));
+    expect(result).toBe(`// Compatibility with older clients
+const value: number = 'text';
+// Upstream types are incomplete
+const other: number = 'text';
+/* Legacy API */
+const third = 1;
+`);
+  });
 });
