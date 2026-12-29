@@ -74,9 +74,9 @@ const addConversionsTransformerFactory =
       const ancestorShouldBeReplaced = ancestorReplaceMap.get(origNode.parent);
       ancestorReplaceMap.set(
         origNode,
-        ancestorShouldBeReplaced === undefined
-          ? origNode.kind === ts.SyntaxKind.ExpressionStatement
-          : origNode.kind === ts.SyntaxKind.ExpressionStatement || ancestorShouldBeReplaced,
+        !!ancestorShouldBeReplaced ||
+          ts.isExpressionStatement(origNode) ||
+          ts.isReturnStatement(origNode),
       );
 
       const needsConversion = nodesToConvert.has(origNode);
