@@ -157,4 +157,27 @@ it("tests", () => {
 });
 `);
   });
+
+  it('preserves a function body in a conditional return (issue #208)', async () => {
+    const text = `export function Complaints({ currentUserCanEdit, updateComplaint }) {
+  const complaint = {};
+  return currentUserCanEdit
+    ? () => {
+        updateComplaint(complaint.id);
+      }
+    : complaint.type;
+}
+`;
+    const result = addConversionsPlugin.run(await realPluginParams({ text }));
+    expect(result).toBe(`export function Complaints({ currentUserCanEdit, updateComplaint }) {
+  const complaint = {};
+  return currentUserCanEdit
+    ? () => {
+        updateComplaint((complaint as any).id);
+    }
+    : (complaint as any).type;
+}
+`);
+  });
+
 });
