@@ -34,14 +34,29 @@ function getTextWithoutIgnores(sourceFile: ts.SourceFile): string {
 
     const node = findNodeAtPos(sourceFile, matchPos);
     if (node && !ts.isJsxText(node)) {
-      const commentRanges = getCommentRanges(text, node.pos).filter((range) =>
-        isInRange(matchPos, range),
+      const commentRanges = getCommentRanges(text, node.pos).filter(
+        (range, index, ranges) =>
+          isInRange(matchPos, range) &&
+          ranges.findIndex((other) => other.pos === range.pos) === index,
       );
 
       if (commentRanges.length > 0) {
         commentRanges.forEach((range) => {
-          const { pos, end } = expandToWhitespace(text, range);
-          updates.push({ kind: 'delete', index: pos, length: end - pos });
+          const comment = text.slice(range.pos, range.end);
+          const reason = /^(\/\/|\/\*)\s*@ts-(?:ignore|expect-error):[ \t]*(\S[\s\S]*)$/.exec(
+            comment,
+          );
+          if (reason) {
+            updates.push({
+              kind: 'replace',
+              index: range.pos,
+              length: range.end - range.pos,
+              text: `${reason[1]} ${reason[2]}`,
+            });
+          } else {
+            const { pos, end } = expandToWhitespace(text, range);
+            updates.push({ kind: 'delete', index: pos, length: end - pos });
+          }
         });
       } else {
         const printedWithoutComments = printWithoutComments(node);
