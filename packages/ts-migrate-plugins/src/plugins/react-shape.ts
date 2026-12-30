@@ -50,12 +50,15 @@ const reactShapePlugin: Plugin<Options> = {
     // types are not exported in case if we direct export a variable, like export const Var = ...
     // we need to split export to the separate named export and remove modifier from the variable declaration
     const splitVariableExport = (node: ts.VariableStatement, shapeName: string) => {
-      const EXPORT_KEYWOARD = 'export';
-      const posOfExportKeyword = node.getFullText().indexOf(EXPORT_KEYWOARD);
+      const exportKeyword = node.modifiers?.find(
+        (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
+      );
+      if (!exportKeyword) return;
+      const start = exportKeyword.getStart(sourceFile);
       updates.push({
         kind: 'delete',
-        index: node.pos + posOfExportKeyword,
-        length: EXPORT_KEYWOARD.length + 1,
+        index: start,
+        length: exportKeyword.getWidth(sourceFile) + (text[exportKeyword.end] === ' ' ? 1 : 0),
       });
 
       const newExport = ts.factory.createExportDeclaration(

@@ -1,7 +1,20 @@
+import ts from 'typescript';
 import reactShapePlugin from '../../src/plugins/react-shape';
 import { mockPluginParams } from '../test-utils';
 
 describe('react-shape plugin', () => {
+  it('preserves comments containing export when splitting a shape export', async () => {
+    const text = `import PropTypes from 'prop-types';
+// eslint-disable-next-line import/prefer-default-export
+export const MyPropType = PropTypes.shape({ value: PropTypes.any.isRequired });
+`;
+    const result = await reactShapePlugin.run(mockPluginParams({ text }));
+    expect(result).toContain('// eslint-disable-next-line import/prefer-default-export');
+    expect(result).toContain('export { MyPropType }');
+    const source = ts.createSourceFile('file.ts', result as string, ts.ScriptTarget.Latest, true);
+    expect((source as any).parseDiagnostics).toHaveLength(0);
+  });
+
   it('add types and change default import of the simple shape', async () => {
     const text = `import PropTypes from 'prop-types';
 export default PropTypes.shape({
