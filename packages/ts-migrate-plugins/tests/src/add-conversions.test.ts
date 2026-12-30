@@ -158,3 +158,15 @@ it("tests", () => {
 `);
   });
 });
+
+describe('super property access', () => {
+  it('does not cast super to any', async () => {
+    const text = `class Base {}
+class Child extends Base {
+  run() { super.missing(); }
+}
+`;
+    const result = addConversionsPlugin.run(await realPluginParams({ text }));
+    expect(result).toBe(text);
+  });
+});

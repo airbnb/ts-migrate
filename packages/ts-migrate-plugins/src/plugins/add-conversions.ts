@@ -51,7 +51,11 @@ const addConversionsTransformerFactory =
             const token = getTokenAtPosition(file, diag.start);
             switch (diag.code) {
               case 2339:
-                if (!ts.isPropertyAccessExpression(token.parent)) {
+                if (
+                  !ts.isPropertyAccessExpression(token.parent) ||
+                  token.parent.expression.kind === ts.SyntaxKind.SuperKeyword
+                ) {
+                  // A super expression cannot be cast to a type.
                   return null;
                 }
                 return token.parent.expression;
